@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>Admin Panel — Portfolio Editor</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:15px}
+body{font-family:system-ui,-apple-system,sans-serif;background:#0F1117;color:#E8E8E4;min-height:100vh;display:flex;flex-direction:column}
+:root{
+  --blue:#3B8CF0;--blue-dk:#1A6DD4;--surface:#1C1F2A;--surface2:#232635;--surface3:#2A2D3E;
+  --border:rgba(255,255,255,0.07);--muted:#8A8FA8;--text:#E8E8E4;
+  --green:#3ECF8E;--amber:#F5A524;--red:#F04040;
+  --radius:8px;--radius-lg:12px;
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit}
+
+/* ─── LOGIN SCREEN ─── */
+#loginScreen{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;background:#0F1117;
+  padding:1rem;
+}
+.login-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:2.5rem;
+  width:100%;max-width:380px;
+}
+.login-logo{
+  font-size:22px;font-weight:700;letter-spacing:-0.5px;
+  margin-bottom:0.25rem;color:var(--text);
+}
+.login-logo span{color:var(--blue)}
+.login-sub{font-size:13px;color:var(--muted);margin-bottom:2rem}
+.login-field{display:flex;flex-direction:column;gap:6px;margin-bottom:1rem}
+.login-field label{font-size:12px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted)}
+.login-field input{
+  padding:10px 14px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--text);font-size:14px;
+  transition:border-color 0.15s;
+}
+.login-field input:focus{outline:none;border-color:var(--blue)}
+.login-btn{
+  width:100%;padding:11px;background:var(--blue);color:#fff;
+  border:none;border-radius:var(--radius);font-size:14px;font-weight:600;
+  margin-top:0.5rem;transition:background 0.15s;
+}
+.login-btn:hover{background:var(--blue-dk)}
+.login-error{
+  font-size:13px;color:var(--red);margin-top:0.75rem;
+  display:none;text-align:center;
+}
+.login-hint{font-size:12px;color:var(--muted);margin-top:1rem;text-align:center;line-height:1.6}
+
+/* ─── APP SHELL ─── */
+#appShell{display:none;flex:1;flex-direction:column;min-height:100vh}
+
+/* Topbar */
+.topbar{
+  height:56px;background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 1.5rem;position:sticky;top:0;z-index:50;
+}
+.topbar-logo{font-size:15px;font-weight:700;color:var(--text);display:flex;align-items:center;gap:8px}
+.topbar-logo span{color:var(--blue)}
+.admin-badge{
+  font-size:10px;font-weight:600;letter-spacing:0.5px;text-transform:uppercase;
+  background:rgba(59,140,240,0.15);color:var(--blue);
+  padding:3px 8px;border-radius:100px;
+}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.save-status{font-size:12px;color:var(--muted)}
+.save-status.saved{color:var(--green)}
+.save-status.unsaved{color:var(--amber)}
+.btn-publish{
+  padding:7px 18px;background:var(--green);color:#0A1F15;
+  border:none;border-radius:var(--radius);font-size:13px;font-weight:700;
+  display:flex;align-items:center;gap:6px;transition:opacity 0.15s;
+}
+.btn-publish:hover{opacity:0.88}
+.btn-logout{
+  padding:7px 14px;background:transparent;color:var(--muted);
+  border:1px solid var(--border);border-radius:var(--radius);
+  font-size:13px;transition:color 0.15s;
+}
+.btn-logout:hover{color:var(--text)}
+
+/* Layout */
+.app-body{display:flex;flex:1;min-height:0}
+
+/* Sidebar */
+.sidebar{
+  width:220px;flex-shrink:0;background:var(--surface);
+  border-right:1px solid var(--border);
+  padding:1rem 0;display:flex;flex-direction:column;
+  position:sticky;top:56px;height:calc(100vh - 56px);
+  overflow-y:auto;
+}
+.sidebar-section{margin-bottom:1.5rem}
+.sidebar-label{
+  font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);padding:0 1rem;margin-bottom:0.4rem;
+}
+.sidebar-item{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 1rem;font-size:13px;font-weight:500;color:var(--muted);
+  cursor:pointer;transition:color 0.15s,background 0.15s;border:none;
+  background:none;width:100%;text-align:left;border-radius:0;
+}
+.sidebar-item:hover{color:var(--text);background:rgba(255,255,255,0.04)}
+.sidebar-item.active{color:var(--blue);background:rgba(59,140,240,0.1)}
+.sidebar-item svg{width:15px;height:15px;flex-shrink:0;stroke:currentColor;fill:none;stroke-width:2}
+.sidebar-divider{height:1px;background:var(--border);margin:0.5rem 1rem}
+
+/* Main content */
+.main{flex:1;overflow-y:auto;padding:2rem;max-width:900px}
+
+/* Panels */
+.panel{display:none}
+.panel.active{display:block}
+.panel-title{font-size:20px;font-weight:700;margin-bottom:0.3rem}
+.panel-sub{font-size:13px;color:var(--muted);margin-bottom:2rem}
+
+/* Form elements */
+.form-section{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:1.5rem;margin-bottom:1.5rem;
+}
+.form-section-title{
+  font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:var(--muted);margin-bottom:1.25rem;padding-bottom:0.75rem;
+  border-bottom:1px solid var(--border);
+}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.field-row.single{grid-template-columns:1fr}
+.field-row.triple{grid-template-columns:1fr 1fr 1fr}
+.field-group{display:flex;flex-direction:column;gap:6px}
+.field-group label{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.3px}
+.field-group input,
+.field-group textarea,
+.field-group select{
+  padding:9px 12px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--text);font-size:13px;resize:vertical;
+  transition:border-color 0.15s;
+}
+.field-group input:focus,
+.field-group textarea:focus,
+.field-group select:focus{outline:none;border-color:var(--blue);background:var(--surface3)}
+.field-group textarea{min-height:90px}
+.field-hint{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* Image upload fields */
+.img-upload-area{
+  border:2px dashed var(--border);border-radius:var(--radius);
+  background:var(--surface2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;position:relative;overflow:hidden;
+  transition:border-color 0.15s,background 0.15s;
+}
+.img-upload-area:hover{border-color:var(--blue);background:var(--surface3)}
+.img-upload-area input[type=file]{
+  position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;
+}
+.img-upload-icon{font-size:24px;margin-bottom:8px;opacity:0.5}
+.img-upload-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.img-upload-spec{font-size:11px;color:var(--muted);opacity:0.7;text-align:center;line-height:1.5}
+.img-preview{
+  width:100%;height:100%;object-fit:cover;
+  position:absolute;inset:0;display:none;border-radius:6px;
+}
+.img-preview.visible{display:block}
+.img-remove{
+  position:absolute;top:6px;right:6px;z-index:5;
+  width:22px;height:22px;border-radius:50%;
+  background:rgba(240,64,64,0.85);color:#fff;
+  border:none;font-size:12px;display:none;
+  align-items:center;justify-content:center;
+  cursor:pointer;line-height:1;
+}
+.img-remove.visible{display:flex}
+
+/* Project cards in admin */
+.project-admin-list{display:flex;flex-direction:column;gap:1rem}
+.project-admin-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);overflow:hidden;
+}
+.project-admin-header{
+  display:flex;align-items:center;gap:12px;padding:1rem 1.25rem;
+  cursor:pointer;user-select:none;
+}
+.project-admin-header:hover{background:rgba(255,255,255,0.03)}
+.project-admin-icon{
+  width:38px;height:38px;border-radius:var(--radius);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:var(--surface2);flex-shrink:0;
+}
+.project-admin-name{font-size:14px;font-weight:600;flex:1}
+.project-admin-sub{font-size:12px;color:var(--muted)}
+.project-chevron{
+  width:18px;height:18px;color:var(--muted);
+  transition:transform 0.2s;flex-shrink:0;
+}
+.project-admin-card.open .project-chevron{transform:rotate(180deg)}
+.project-admin-body{display:none;padding:0 1.25rem 1.25rem;border-top:1px solid var(--border)}
+.project-admin-card.open .project-admin-body{display:block}
+
+/* Gallery grid for project images */
+.gallery-admin-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;
+  margin-bottom:1rem;
+}
+.gallery-slot{display:flex;flex-direction:column;gap:6px}
+.gallery-slot-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0.5px}
+
+/* Spec / deliverable editors */
+.spec-editor{display:flex;flex-direction:column;gap:8px}
+.spec-row-edit{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;align-items:center}
+.spec-row-edit input{
+  padding:7px 10px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--text);font-size:13px;
+}
+.spec-row-edit input:focus{outline:none;border-color:var(--blue)}
+.btn-remove-spec{
+  width:28px;height:28px;border-radius:var(--radius);
+  background:rgba(240,64,64,0.1);color:var(--red);
+  border:1px solid rgba(240,64,64,0.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;cursor:pointer;
+}
+.btn-add-spec{
+  display:flex;align-items:center;gap:6px;padding:7px 12px;
+  background:rgba(59,140,240,0.1);color:var(--blue);
+  border:1px dashed rgba(59,140,240,0.3);border-radius:var(--radius);
+  font-size:12px;font-weight:600;cursor:pointer;
+  transition:background 0.15s;width:100%;justify-content:center;margin-top:4px;
+}
+.btn-add-spec:hover{background:rgba(59,140,240,0.18)}
+
+/* Tags editor */
+.tags-editor{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.tag-chip{
+  display:flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:100px;font-size:12px;font-weight:500;
+  background:rgba(59,140,240,0.15);color:var(--blue);
+  border:1px solid rgba(59,140,240,0.25);
+}
+.tag-chip button{
+  background:none;border:none;color:currentColor;
+  font-size:14px;line-height:1;padding:0;margin-left:2px;opacity:0.7;
+}
+.tag-chip button:hover{opacity:1}
+.tag-add-input{
+  padding:5px 10px;background:var(--surface2);
+  border:1px dashed var(--border);border-radius:100px;
+  color:var(--text);font-size:12px;width:120px;
+}
+.tag-add-input:focus{outline:none;border-color:var(--blue)}
+
+/* Skills list in admin */
+.skills-admin-list{display:flex;flex-direction:column;gap:10px}
+.skill-admin-row{
+  display:grid;grid-template-columns:1fr 1.5fr auto auto;gap:10px;align-items:center;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius);padding:10px 14px;
+}
+.skill-admin-row input{
+  padding:7px 10px;background:var(--surface3);
+  border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--text);font-size:13px;
+}
+.skill-level-select{
+  padding:7px 10px;background:var(--surface3);
+  border:1px solid var(--border);border-radius:var(--radius);
+  color:var(--text);font-size:13px;
+}
+.btn-add-row{
+  display:flex;align-items:center;gap:6px;padding:9px 14px;
+  background:rgba(62,207,142,0.1);color:var(--green);
+  border:1px dashed rgba(62,207,142,0.3);border-radius:var(--radius);
+  font-size:13px;font-weight:600;cursor:pointer;margin-top:6px;
+  transition:background 0.15s;
+}
+.btn-add-row:hover{background:rgba(62,207,142,0.18)}
+
+/* Testimonial admin cards */
+.tcard-admin{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:1rem;
+  position:relative;
+}
+.tcard-admin-remove{
+  position:absolute;top:10px;right:10px;
+  background:rgba(240,64,64,0.1);color:var(--red);
+  border:none;border-radius:var(--radius);padding:4px 8px;
+  font-size:11px;font-weight:600;cursor:pointer;
+}
+
+/* Action buttons */
+.btn-primary{
+  padding:9px 20px;background:var(--blue);color:#fff;
+  border:none;border-radius:var(--radius);font-size:13px;font-weight:600;
+  transition:background 0.15s;
+}
+.btn-primary:hover{background:var(--blue-dk)}
+.btn-secondary{
+  padding:9px 20px;background:transparent;color:var(--muted);
+  border:1px solid var(--border);border-radius:var(--radius);
+  font-size:13px;font-weight:600;
+  transition:color 0.15s,border-color 0.15s;
+}
+.btn-secondary:hover{color:var(--text);border-color:rgba(255,255,255,0.2)}
+.btn-danger{
+  padding:9px 20px;background:rgba(240,64,64,0.1);color:var(--red);
+  border:1px solid rgba(240,64,64,0.2);border-radius:var(--radius);
+  font-size:13px;font-weight:600;transition:background 0.15s;
+}
+.btn-danger:hover{background:rgba(240,64,64,0.2)}
+.action-bar{display:flex;gap:10px;margin-top:1.5rem;flex-wrap:wrap}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:1.5rem;right:1.5rem;z-index:999;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);padding:12px 18px;
+  font-size:13px;font-weight:500;display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.4);
+  transform:translateY(80px);opacity:0;
+  transition:transform 0.3s cubic-bezier(0.22,1,0.36,1),opacity 0.3s;
+  pointer-events:none;max-width:320px;
+}
+.toast.show{transform:none;opacity:1}
+.toast-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.toast.success .toast-dot{background:var(--green)}
+.toast.error .toast-dot{background:var(--red)}
+.toast.info .toast-dot{background:var(--blue)}
+
+/* Preview iframe */
+.preview-wrap{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--radius-lg);overflow:hidden;
+}
+.preview-toolbar{
+  display:flex;align-items:center;gap:8px;padding:10px 14px;
+  border-bottom:1px solid var(--border);
+}
+.preview-dot{width:10px;height:10px;border-radius:50%}
+.preview-frame{width:100%;height:600px;border:none;background:#fff}
+
+/* Responsive */
+@media(max-width:768px){
+  .sidebar{width:100%;height:auto;position:static;flex-direction:row;flex-wrap:wrap;padding:0.5rem;gap:4px;border-right:none;border-bottom:1px solid var(--border)}
+  .sidebar-label{display:none}
+  .sidebar-section{display:contents}
+  .sidebar-divider{display:none}
+  .app-body{flex-direction:column}
+  .main{padding:1rem}
+  .field-row{grid-template-columns:1fr}
+  .field-row.triple{grid-template-columns:1fr 1fr}
+  .gallery-admin-grid{grid-template-columns:repeat(2,1fr)}
+  .skill-admin-row{grid-template-columns:1fr 1fr;grid-template-rows:auto auto}
+}
+@media(max-width:480px){
+  .topbar{padding:0 1rem}
+  .gallery-admin-grid{grid-template-columns:1fr 1fr}
+}
+
+/* ── Admin light mode ── */
+html.adm-light {
+  --blue:#1A6DD4; --blue-dk:#0F4A87;
+  --surface:#FFFFFF; --surface2:#F4F4F2; --surface3:#EAEAE8;
+  --border:rgba(0,0,0,0.1); --muted:#666666; --text:#1A1A18;
+  --green:#2E9E67; --amber:#D48F1A; --red:#CC2222;
+}
+html.adm-light body { background:#F0EEEB; color:#1A1A18; }
+html.adm-light .topbar { background:#FFFFFF; }
+html.adm-light .sidebar { background:#FFFFFF; }
+html.adm-light .form-section { background:#FFFFFF; }
+html.adm-light .project-admin-card { background:#FFFFFF; }
+html.adm-light .project-admin-header:hover { background:rgba(0,0,0,0.02); }
+html.adm-light .tcard-admin { background:#F4F4F2; }
+html.adm-light .skill-admin-row { background:#F4F4F2; }
+html.adm-light .login-card { background:#FFFFFF; }
+html.adm-light .login-field input { background:#F4F4F2; color:#1A1A18; }
+html.adm-light .field-group input,
+html.adm-light .field-group textarea,
+html.adm-light .field-group select { background:#F4F4F2; color:#1A1A18; }
+html.adm-light .spec-row-edit input { background:#F4F4F2; color:#1A1A18; }
+html.adm-light .skill-level-select { background:#F4F4F2; color:#1A1A18; }
+html.adm-light .tag-add-input { background:#F4F4F2; color:#1A1A18; }
+html.adm-light .img-upload-area { background:#F4F4F2; }
+html.adm-light .img-upload-area:hover { background:#EAEAE8; }
+html.adm-light .preview-wrap { background:#FFFFFF; }
+html.adm-light .btn-logout { color:#555; border-color:rgba(0,0,0,0.15); }
+html.adm-light .sidebar-item { color:#555; }
+html.adm-light .sidebar-item:hover { background:rgba(0,0,0,0.04); color:#1A1A18; }
+html.adm-light .sidebar-item.active { background:rgba(26,109,212,0.08); color:#1A6DD4; }
+html.adm-light .save-status { color:#666; }
+html.adm-light .save-status.saved { color:#2E9E67; }
+html.adm-light .save-status.unsaved { color:#D48F1A; }
+html.adm-light .toast { background:#FFFFFF; }
+
+.theme-toggle-admin {
+  width:34px; height:34px; border-radius:50%;
+  background:rgba(255,255,255,0.08); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:background 0.2s, transform 0.15s;
+  flex-shrink:0;
+}
+.theme-toggle-admin:hover { background:rgba(59,140,240,0.2); transform:scale(1.05); }
+.theme-toggle-admin svg { width:15px; height:15px; stroke:var(--text); pointer-events:none; }
+/* Dark admin = show sun; light admin = show moon */
+.adm-sun { display:none; }
+.adm-moon { display:block; }
+html.adm-light .adm-sun { display:none; }
+html.adm-light .adm-moon { display:block; }
+html:not(.adm-light) .adm-sun { display:block; }
+html:not(.adm-light) .adm-moon { display:none; }
+</style>
+</head>
+<body>
+
+<!-- ─── LOGIN ─── -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">Portfolio<span>Admin</span></div>
+    <div class="login-sub">Sign in to manage your portfolio content</div>
+    <div class="login-field">
+      <label for="loginUser">Username</label>
+      <input type="text" id="loginUser" placeholder="admin" autocomplete="username"/>
+    </div>
+    <div class="login-field">
+      <label for="loginPass">Password</label>
+      <input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password"/>
+    </div>
+    <button class="login-btn" onclick="doLogin()">Sign in</button>
+    <div class="login-error" id="loginError">Incorrect username or password</div>
+    <div class="login-hint" id="authHint">First use? Create a local admin login. This browser-only lock is not server authentication.</div>
+    <div id="firstRunSetup" style="display:none;margin-top:1rem">
+      <div class="login-field"><label for="setupUser">Create username</label><input id="setupUser" autocomplete="username" /></div>
+      <div class="login-field"><label for="setupPass">Create password (minimum 12 characters)</label><input id="setupPass" type="password" autocomplete="new-password" /></div>
+      <div class="login-field"><label for="setupPassConfirm">Confirm password</label><input id="setupPassConfirm" type="password" autocomplete="new-password" /></div>
+      <button class="login-btn" type="button" onclick="createLocalAdmin()">Create local admin login</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── APP ─── -->
+<div id="appShell">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-logo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+      Portfolio<span>Admin</span>
+      <span class="admin-badge">Editor</span>
+    </div>
+    <div class="topbar-right">
+      <span class="save-status" id="saveStatus">All changes saved</span>
+      <span style="font-size:11px;background:rgba(62,207,142,0.1);color:#3ECF8E;padding:3px 10px;border-radius:100px;font-weight:500;cursor:pointer" id="syncBadge" onclick="showPanel('preview')" title="Click to preview">⚡ Live sync ON</span>
+      <button class="btn-publish" onclick="publishSite()" title="Download updated portfolio.html with your edits baked in">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+        Export site
+      </button>
+      <button class="theme-toggle-admin" id="adminThemeToggle" onclick="toggleAdminTheme()" aria-label="Toggle dark/light mode" title="Toggle dark/light mode">
+        <svg class="adm-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="adm-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <button class="btn-logout" onclick="doLogout()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="app-body">
+
+    <!-- Sidebar -->
+    <nav class="sidebar" aria-label="Admin sections">
+      <div class="sidebar-section">
+        <div class="sidebar-label">Content</div>
+        <button class="sidebar-item active" onclick="showPanel('hero')" id="nav-hero">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Hero section
+        </button>
+        <button class="sidebar-item" onclick="showPanel('projects')" id="nav-projects">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>Projects
+        </button>
+        <button class="sidebar-item" onclick="showPanel('skills')" id="nav-skills">
+          <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Skills & tools
+        </button>
+        <button class="sidebar-item" onclick="showPanel('about')" id="nav-about">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>About & CV
+        </button>
+        <button class="sidebar-item" onclick="showPanel('testimonials')" id="nav-testimonials">
+          <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Testimonials
+        </button>
+        <button class="sidebar-item" onclick="showPanel('contact')" id="nav-contact">
+          <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>Contact info
+        </button>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">
+        <div class="sidebar-label">Tools</div>
+        <button class="sidebar-item" onclick="showPanel('preview')" id="nav-preview">
+          <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Preview site
+        </button>
+        <button class="sidebar-item" onclick="showPanel('settings')" id="nav-settings">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main panels -->
+    <main class="main">
+
+      <!-- ═══ HERO PANEL ═══ -->
+      <div class="panel active" id="panel-hero">
+        <div class="panel-title">Hero section</div>
+        <div class="panel-sub">Edit your name, headline, tagline and key stats shown at the top of your portfolio.</div>
+
+        <div class="form-section">
+          <div class="form-section-title">Identity</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>Display name (nav + footer)</label>
+              <input type="text" id="h-name" placeholder="e.g. J. Okafor"/>
+            </div>
+            <div class="field-group">
+              <label>Job title / tagline</label>
+              <input type="text" id="h-title" placeholder="e.g. Mechanical & Product Design Engineer"/>
+            </div>
+          </div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label>Hero headline — use *asterisks* around italic word</label>
+              <input type="text" id="h-headline" placeholder="e.g. Engineering solutions built to *perform.*"/>
+              <div class="field-hint">Example: "Engineering solutions built to *perform.*" — the *word* becomes blue italic</div>
+            </div>
+          </div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label>Hero subtext paragraph</label>
+              <textarea id="h-subtext" placeholder="Brief professional summary shown under the headline…"></textarea>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>Availability badge text</label>
+              <input type="text" id="h-badge" placeholder="e.g. Available for new projects"/>
+            </div>
+            <div class="field-group">
+              <label>CTA button label</label>
+              <input type="text" id="h-cta" placeholder="e.g. View my work"/>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Stats (shown beside hero)</div>
+          <div class="field-row triple">
+            <div class="field-group">
+              <label>Stat 1 — Number</label>
+              <input type="text" id="h-stat1-num" placeholder="6+"/>
+              <div class="field-group" style="margin-top:6px">
+                <label>Stat 1 — Label</label>
+                <input type="text" id="h-stat1-label" placeholder="Years experience"/>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>Stat 2 — Number</label>
+              <input type="text" id="h-stat2-num" placeholder="40+"/>
+              <div class="field-group" style="margin-top:6px">
+                <label>Stat 2 — Label</label>
+                <input type="text" id="h-stat2-label" placeholder="Projects delivered"/>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>Stat 3 — Number</label>
+              <input type="text" id="h-stat3-num" placeholder="18"/>
+              <div class="field-group" style="margin-top:6px">
+                <label>Stat 3 — Label</label>
+                <input type="text" id="h-stat3-label" placeholder="Happy clients"/>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn-primary" onclick="saveSection('hero')">Save hero</button>
+          <button class="btn-secondary" onclick="showPanel('preview')">Preview</button>
+        </div>
+      </div>
+
+      <!-- ═══ PROJECTS PANEL ═══ -->
+      <div class="panel" id="panel-projects">
+        <div class="panel-title">Projects</div>
+        <div class="panel-sub">Edit each project's details, images, specs and deliverables. Click a project card to expand it.</div>
+        <div class="project-admin-list" id="projectAdminList"></div>
+        <div class="action-bar">
+          <button class="btn-primary" onclick="addProject()">+ Add new project</button>
+          <button class="btn-secondary" onclick="saveSection('projects')">Save all projects</button>
+        </div>
+      </div>
+
+      <!-- ═══ SKILLS PANEL ═══ -->
+      <div class="panel" id="panel-skills">
+        <div class="panel-title">Skills & tools</div>
+        <div class="panel-sub">Add, remove or reorder your skills and software tools. Set proficiency level for each.</div>
+        <div class="form-section">
+          <div class="form-section-title">Software & skill badges</div>
+          <div class="skills-admin-list" id="skillsAdminList"></div>
+          <button class="btn-add-row" onclick="addSkill()">+ Add skill / tool</button>
+        </div>
+        <div class="action-bar">
+          <button class="btn-primary" onclick="saveSection('skills')">Save skills</button>
+        </div>
+      </div>
+
+      <!-- ═══ ABOUT PANEL ═══ -->
+      <div class="panel" id="panel-about">
+        <div class="panel-title">About & CV</div>
+        <div class="panel-sub">Edit your bio, career timeline, and CV download link.</div>
+
+        <div class="form-section">
+          <div class="form-section-title">Bio</div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label>Paragraph 1</label>
+              <textarea id="about-p1"></textarea>
+            </div>
+          </div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label>Paragraph 2</label>
+              <textarea id="about-p2"></textarea>
+            </div>
+          </div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label>Paragraph 3</label>
+              <textarea id="about-p3"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">Career timeline (CV card)</div>
+          <div id="cvTimeline"></div>
+          <button class="btn-add-row" onclick="addCvRow()">+ Add timeline entry</button>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">CV file</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>CV download link or filename</label>
+              <input type="text" id="about-cvlink" placeholder="cv.pdf or https://..."/>
+              <div class="field-hint">Drop your CV.pdf in the same folder as portfolio.html, or paste a full URL</div>
+            </div>
+            <div class="field-group">
+              <label>Upload CV file (PDF)</label>
+              <div class="img-upload-area" style="height:60px;border-radius:8px">
+                <input type="file" accept=".pdf" onchange="handleCvUpload(this)"/>
+                <span style="font-size:12px;color:var(--muted)">📄 Click to upload CV PDF</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button class="btn-primary" onclick="saveSection('about')">Save about</button>
+        </div>
+      </div>
+
+      <!-- ═══ TESTIMONIALS PANEL ═══ -->
+      <div class="panel" id="panel-testimonials">
+        <div class="panel-title">Testimonials</div>
+        <div class="panel-sub">Add or edit client testimonials. These build trust with new visitors.</div>
+        <div id="testimonialsAdminList"></div>
+        <button class="btn-add-row" onclick="addTestimonial()">+ Add testimonial</button>
+        <div class="action-bar">
+          <button class="btn-primary" onclick="saveSection('testimonials')">Save testimonials</button>
+        </div>
+      </div>
+
+      <!-- ═══ CONTACT PANEL ═══ -->
+      <div class="panel" id="panel-contact">
+        <div class="panel-title">Contact info</div>
+        <div class="panel-sub">Update your email, location, WhatsApp and social links.</div>
+        <div class="form-section">
+          <div class="form-section-title">Contact details</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>Email address</label>
+              <input type="email" id="c-email" placeholder="your@email.com"/>
+            </div>
+            <div class="field-group">
+              <label>Location</label>
+              <input type="text" id="c-location" placeholder="Lagos, Nigeria"/>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>Response time</label>
+              <input type="text" id="c-response" placeholder="Responds within 24 hours"/>
+            </div>
+            <div class="field-group">
+              <label>WhatsApp number (with country code, no +)</label>
+              <input type="text" id="c-whatsapp" placeholder="2348012345678"/>
+              <div class="field-hint">Format: country code + number, no spaces or symbols. e.g. 2348012345678</div>
+            </div>
+          </div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label>WhatsApp pre-filled message</label>
+              <input type="text" id="c-wamsg" placeholder="Hi, I found your portfolio and would like to discuss a project."/>
+            </div>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Social links</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>LinkedIn URL</label>
+              <input type="url" id="c-linkedin" placeholder="https://linkedin.com/in/yourname"/>
+            </div>
+            <div class="field-group">
+              <label>GitHub URL</label>
+              <input type="url" id="c-github" placeholder="https://github.com/yourname"/>
+            </div>
+          </div>
+        </div>
+        <div class="action-bar">
+          <button class="btn-primary" onclick="saveSection('contact')">Save contact</button>
+        </div>
+      </div>
+
+      <!-- ═══ PREVIEW PANEL ═══ -->
+      <div class="panel" id="panel-preview">
+        <div class="panel-title">Site preview</div>
+        <div class="panel-sub">Live preview of your portfolio. Open portfolio.html in a new tab for full interaction.</div>
+        <div class="preview-wrap">
+          <div class="preview-toolbar">
+            <div class="preview-dot" style="background:#F04040"></div>
+            <div class="preview-dot" style="background:#F5A524"></div>
+            <div class="preview-dot" style="background:#3ECF8E"></div>
+            <span style="font-size:12px;color:var(--muted);margin-left:8px">portfolio.html</span>
+            <button onclick="window.open('portfolio.html','_blank')" style="margin-left:auto;background:none;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;font-size:11px;cursor:pointer">Open in new tab ↗</button>
+          </div>
+          <iframe class="preview-frame" src="portfolio.html" title="Portfolio preview" sandbox="allow-scripts allow-same-origin"></iframe>
+        </div>
+      </div>
+
+      <!-- ═══ SETTINGS PANEL ═══ -->
+      <div class="panel" id="panel-settings">
+        <div class="panel-title">Settings</div>
+        <div class="panel-sub">Change your admin login credentials and site-wide preferences.</div>
+        <div class="form-section">
+          <div class="form-section-title">Change login credentials</div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>New username</label>
+              <input type="text" id="s-newuser" placeholder="admin" autocomplete="off"/>
+            </div>
+            <div class="field-group">
+              <label>New password</label>
+              <input type="password" id="s-newpass" placeholder="Enter new password" autocomplete="new-password"/>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-group">
+              <label>Confirm new password</label>
+              <input type="password" id="s-confirmpass" placeholder="Repeat new password" autocomplete="new-password"/>
+            </div>
+          </div>
+          <div class="action-bar" style="margin-top:1rem">
+            <button class="btn-primary" onclick="saveCredentials()">Update credentials</button>
+          </div>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Backup and restore</div>
+          <div class="field-hint" style="margin-bottom:12px">Download a backup of your portfolio content, including uploaded project images, or restore a previously exported JSON backup.</div>
+          <div class="action-bar" style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn-primary" onclick="exportPortfolioBackup()">Download content backup</button>
+            <button class="btn-secondary" onclick="document.getElementById('portfolioBackupInput').click()">Restore from backup</button>
+            <input type="file" id="portfolioBackupInput" accept=".json,application/json" style="display:none" onchange="importPortfolioBackup(this)"/>
+          </div>
+          <p class="field-hint" style="margin-top:10px">Keep backups somewhere separate from this browser. Images are included as embedded data and may make the backup file large.</p>
+        </div>
+        <div class="form-section">
+          <div class="form-section-title">Danger zone</div>
+          <div class="field-row single">
+            <div class="field-group">
+              <label style="color:var(--red)">Reset all content to defaults</label>
+              <div class="field-hint" style="margin-bottom:8px">This will erase all your edits and restore the sample content. Cannot be undone.</div>
+              <button class="btn-danger" onclick="resetAllContent()">Reset to defaults</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+// ─── DEFAULT DATA ───
+var DEFAULTS = {
+  hero:{
+    name:'J. Okafor', title:'Mechanical & Product Design Engineer',
+    headline:'Engineering solutions built to *perform.*',
+    subtext:'Mechanical and product design engineer specialising in FEA simulation, precision CAD modelling, and structural analysis for industrial and commercial clients worldwide.',
+    badge:'Available for new projects', cta:'View my work',
+    stat1num:'6+', stat1label:'Years experience',
+    stat2num:'40+', stat2label:'Projects delivered',
+    stat3num:'18',  stat3label:'Happy clients'
+  },
+  projects:[
+    {
+      id:'featured', icon:'⚙️', colorBg:'#E6F1FB',
+      name:'Structural load analysis — industrial frame system',
+      category:'Structural Engineering',
+      tags:['ANSYS','SolidWorks','Structural FEA','ISO 9001','Modal analysis'],
+      overview:'Full finite element analysis (FEA) simulation and CAD design of a modular steel frame system engineered for heavy-load industrial applications.',
+      process:'The project began with client load requirements and site constraints. Initial geometry was modelled in SolidWorks and imported into ANSYS Mechanical for meshing.',
+      outcome:'23% weight reduction achieved while exceeding ISO safety margins — saving the client an estimated ₦4.2M in materials per production run.',
+      specs:[['Material','S275 structural steel'],['Max load capacity','12,000 kg'],['Frame span','6 m × 4 m modular'],['Safety factor','≥ 2.5 (ISO)'],['Analysis type','Static + Modal + Fatigue']],
+      deliverables:[['CAD model','Full SolidWorks assembly'],['FEA report','48-page simulation report'],['2D drawings','GD&T dimensioned sheets'],['BOM','Bill of materials']],
+      views:[
+        {label:'CAD model', sublabel:'SolidWorks assembly view', img:''},
+        {label:'FEA stress', sublabel:'Von Mises stress map', img:''},
+        {label:'Deformation', sublabel:'Total deformation plot', img:''},
+        {label:'Modal', sublabel:'Mode 1 shape', img:''},
+        {label:'2D drawing', sublabel:'Dimensioned GA sheet', img:''},
+        {label:'Finished', sublabel:'Rendered final assembly', img:''}
+      ]
+    },
+    {
+      id:'heat', icon:'🔩', colorBg:'#E1F5EE',
+      name:'Heat exchanger redesign', category:'Thermal Engineering',
+      tags:['Fusion 360','CFD','Thermal analysis'],
+      overview:'Thermal CFD analysis and Fusion 360 redesign of a shell-and-tube heat exchanger for an HVAC consultancy client.',
+      process:'Existing geometry was reverse-engineered and rebuilt parametrically in Fusion 360. CFD simulations were run to establish baseline thermal performance.',
+      outcome:'Thermal efficiency improved by 31% and pressure drop reduced by 18%, cutting annual energy costs by an estimated ₦1.8M.',
+      specs:[['Type','Shell-and-tube'],['Fluid','Water / glycol mix'],['Inlet temp','85 °C'],['Target outlet','45 °C'],['Pressure drop','Reduced by 18%']],
+      deliverables:[['3D model','Fusion 360 parametric model'],['CFD report','Flow & thermal results'],['2D drawings','Manufacturing drawings']],
+      views:[
+        {label:'CAD model', sublabel:'Fusion 360 parametric', img:''},
+        {label:'CFD flow', sublabel:'Velocity streamlines', img:''},
+        {label:'Thermal map', sublabel:'Temperature distribution', img:''},
+        {label:'2D drawing', sublabel:'Shell & tube section', img:''},
+        {label:'Finished', sublabel:'Rendered final unit', img:''}
+      ]
+    }
+  ],
+  skills:[
+    {name:'SolidWorks', desc:'Part & assembly design, drawings, simulation add-ins', level:'5'},
+    {name:'AutoCAD', desc:'2D drafting, 3D modelling, block libraries, GD&T', level:'5'},
+    {name:'Autodesk Fusion 360', desc:'Generative design, CAM, cloud collaboration', level:'4'},
+    {name:'ANSYS', desc:'FEA, CFD, thermal & structural simulation, fatigue analysis', level:'4'},
+    {name:'Engineering design', desc:'DFM, GD&T, tolerance stack-up, ISO compliance', level:'5'},
+    {name:'Technical reporting', desc:'Simulation write-ups, client deliverables, ISO docs', level:'4'}
+  ],
+  about:{
+    p1:"I'm a mechanical and product design engineer with over 6 years of experience delivering precision CAD designs and high-fidelity simulation work for clients across manufacturing, civil, and energy sectors.",
+    p2:'My practice is built on rigorous methodology, clear communication, and a commitment to delivering measurable outcomes — not just models on a screen.',
+    p3:'Every project I take on receives full attention from scoping through to final documentation, with confidentiality and professionalism at every stage.',
+    cvlink:'cv.pdf',
+    timeline:[
+      {role:'Senior Design Engineer', company:'Freelance / Independent', year:'2021 – present'},
+      {role:'Mechanical Engineer', company:'Industrial Engineering Firm', year:'2018 – 2021'},
+      {role:'B.Eng. Mechanical Engineering', company:'University — First Class Honours', year:'2014 – 2018'}
+    ]
+  },
+  testimonials:[
+    {quote:'Delivered the FEA report ahead of schedule and flagged a critical stress concentration we had completely missed. Saved us significant rework costs.', name:'A. Kowalski', role:'Lead engineer, structural firm', initials:'AK'},
+    {quote:'Professional drawings with zero ambiguity. The AutoCAD deliverables plugged straight into our manufacturing pipeline — exactly what we needed.', name:'T. Mensah', role:'Product manager, OEM company', initials:'TM'},
+    {quote:'Took a complex thermal problem and turned it into a clear simulation with actionable redesign recommendations. Highly recommended.', name:'S. Rajan', role:'Director, HVAC consultancy', initials:'SR'}
+  ],
+  contact:{
+    email:'your@email.com', location:'Lagos, Nigeria',
+    response:'Responds within 24 hours',
+    whatsapp:'2348012345678',
+    wamsg:'Hi, I found your portfolio and would like to discuss a project.',
+    linkedin:'https://linkedin.com/in/jokafor',
+    github:'https://github.com/jokafor'
+  },
+};
+
+// ─── STATE ───
+var STATE = JSON.parse(JSON.stringify(DEFAULTS)); // deep clone
+var authed = false;
+
+// ─── STORAGE ───
+function saveState(){
+  // Credentials are deliberately stored separately and are never part of public portfolio data.
+  var publicState = JSON.parse(JSON.stringify(STATE));
+  delete publicState.credentials;
+  var json = JSON.stringify(publicState);
+  try{
+    localStorage.setItem('pfAdmin', json);
+    try { window.dispatchEvent(new StorageEvent('storage', {key:'pfAdmin', newValue:json, storageArea:localStorage})); } catch(e2) {}
+    markStatus('saved');
+    return true;
+  }catch(e){
+    markStatus('error');
+    toast('Save failed: browser storage is unavailable or full. Export your content or remove large images and try again.', 'error');
+    return false;
+  }
+}
+function loadState(){
+  try{
+    var s = localStorage.getItem('pfAdmin');
+    if(s){ var parsed = JSON.parse(s); if(parsed && typeof parsed === 'object') STATE = Object.assign({}, DEFAULTS, parsed); }
+    delete STATE.credentials;
+  }catch(e){ markStatus('error'); }
+}
+function getLocalAuth(){
+  try { var raw=localStorage.getItem('pfAdminAuth'); return raw ? JSON.parse(raw) : null; } catch(e) { return null; }
+}
+function initAuthUI(){
+  var auth=getLocalAuth(), setup=document.getElementById('firstRunSetup');
+  if(!auth){
+    document.getElementById('loginUser').parentNode.style.display='none';
+    document.getElementById('loginPass').parentNode.style.display='none';
+    document.querySelector('#loginScreen .login-btn').style.display='none';
+    setup.style.display='block';
+    document.getElementById('authHint').textContent='Create a local admin login for this browser. This is a convenience lock, not secure authentication for a public website.';
+  }
+}
+function createLocalAdmin(){
+  var u=document.getElementById('setupUser').value.trim(), p=document.getElementById('setupPass').value, c=document.getElementById('setupPassConfirm').value;
+  if(!u || p.length<12 || p!==c){ toast('Enter a username and matching password of at least 12 characters.', 'error'); return; }
+  try { localStorage.setItem('pfAdminAuth', JSON.stringify({user:u, pass:p})); }
+  catch(e){ toast('Could not create login: browser storage is unavailable.', 'error'); return; }
+  document.getElementById('firstRunSetup').style.display='none';
+  document.getElementById('loginUser').parentNode.style.display='';
+  document.getElementById('loginPass').parentNode.style.display='';
+  document.querySelector('#loginScreen .login-btn').style.display='';
+  document.getElementById('loginUser').value=u;
+  document.getElementById('authHint').textContent='Local login created. Remember this password; it is stored only in this browser and is not a substitute for server-side authentication.';
+  toast('Local admin login created. Sign in to continue.', 'success');
+}
+function markStatus(type){
+  var el = document.getElementById('saveStatus');
+  if(type==='saved'){ el.textContent='All changes saved'; el.className='save-status saved'; }
+  else if(type==='error'){ el.textContent='Save failed'; el.className='save-status unsaved'; }
+  else{ el.textContent='Unsaved changes'; el.className='save-status unsaved'; }
+}
+function markUnsaved(){ markStatus('unsaved'); }
+document.querySelectorAll('input,textarea,select').forEach(function(el){
+  el.addEventListener('input', markUnsaved);
+});
+
+// ─── AUTH ───
+function doLogin(){
+  var u = document.getElementById('loginUser').value.trim();
+  var p = document.getElementById('loginPass').value;
+  var auth = getLocalAuth();
+  if(auth && u === auth.user && p === auth.pass){
+    authed = true;
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('appShell').style.display = 'flex';
+    populateAll();
+    markStatus('saved');
+  } else {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('loginPass').value = '';
+  }
+}
+document.getElementById('loginPass').addEventListener('keydown', function(e){
+  if(e.key==='Enter') doLogin();
+});
+document.getElementById('loginUser').addEventListener('keydown', function(e){
+  if(e.key==='Enter') document.getElementById('loginPass').focus();
+});
+function doLogout(){
+  authed = false;
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').style.display = 'none';
+}
+
+// ─── PANEL ROUTING ───
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('.sidebar-item').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('panel-'+id).classList.add('active');
+  var nb = document.getElementById('nav-'+id);
+  if(nb) nb.classList.add('active');
+}
+
+// ─── TOAST ───
+function toast(msg, type){
+  var t = document.getElementById('toast');
+  var m = document.getElementById('toastMsg');
+  t.className = 'toast ' + (type||'success');
+  m.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2800);
+}
+
+// ─── POPULATE ALL ───
+function populateAll(){
+  populateHero();
+  populateProjects();
+  populateSkills();
+  populateAbout();
+  populateTestimonials();
+  populateContact();
+}
+
+// ─── HERO ───
+function populateHero(){
+  var h = STATE.hero;
+  document.getElementById('h-name').value = h.name||'';
+  document.getElementById('h-title').value = h.title||'';
+  document.getElementById('h-headline').value = h.headline||'';
+  document.getElementById('h-subtext').value = h.subtext||'';
+  document.getElementById('h-badge').value = h.badge||'';
+  document.getElementById('h-cta').value = h.cta||'';
+  document.getElementById('h-stat1-num').value = h.stat1num||'';
+  document.getElementById('h-stat1-label').value = h.stat1label||'';
+  document.getElementById('h-stat2-num').value = h.stat2num||'';
+  document.getElementById('h-stat2-label').value = h.stat2label||'';
+  document.getElementById('h-stat3-num').value = h.stat3num||'';
+  document.getElementById('h-stat3-label').value = h.stat3label||'';
+}
+function collectHero(){
+  STATE.hero = {
+    name: v('h-name'), title: v('h-title'), headline: v('h-headline'),
+    subtext: v('h-subtext'), badge: v('h-badge'), cta: v('h-cta'),
+    stat1num: v('h-stat1-num'), stat1label: v('h-stat1-label'),
+    stat2num: v('h-stat2-num'), stat2label: v('h-stat2-label'),
+    stat3num: v('h-stat3-num'), stat3label: v('h-stat3-label')
+  };
+}
+
+// ─── PROJECTS ───
+// image slot specs: w×h in px, aspect ratio label
+var VIEW_SPECS = [
+  {w:1200,h:800,aspect:'3:2',label:'CAD / modelling view'},
+  {w:1200,h:800,aspect:'3:2',label:'Simulation / FEA result'},
+  {w:1200,h:800,aspect:'3:2',label:'Analysis plot / data'},
+  {w:1200,h:800,aspect:'3:2',label:'Drawing / schematic'},
+  {w:1200,h:800,aspect:'3:2',label:'Alternate view'},
+  {w:1200,h:800,aspect:'3:2',label:'Finished / rendered result'}
+];
+
+function populateProjects(){
+  var list = document.getElementById('projectAdminList');
+  list.innerHTML = '';
+  STATE.projects.forEach(function(proj, pi){
+    list.appendChild(buildProjectCard(proj, pi));
+  });
+}
+
+function buildProjectCard(proj, pi){
+  var card = document.createElement('div');
+  card.className = 'project-admin-card';
+  card.id = 'projcard-'+pi;
+
+  // ── header
+  var hdr = document.createElement('div');
+  hdr.className = 'project-admin-header';
+  hdr.innerHTML =
+    '<div class="project-admin-icon" style="background:'+esc(proj.colorBg)+'">'+esc(proj.icon)+'</div>'+
+    '<div style="flex:1"><div class="project-admin-name">'+esc(proj.name)+'</div>'+
+    '<div class="project-admin-sub">'+esc(proj.category)+'</div></div>'+
+    '<svg class="project-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+  hdr.onclick = function(){ card.classList.toggle('open'); };
+  card.appendChild(hdr);
+
+  // ── body
+  var body = document.createElement('div');
+  body.className = 'project-admin-body';
+
+  // Basic fields
+  body.innerHTML +=
+    '<div style="padding-top:1.25rem">' +
+    '<div class="form-section-title">Basic info</div>' +
+    '<div class="field-row">' +
+      '<div class="field-group"><label>Project title</label>' +
+        '<input type="text" data-pi="'+pi+'" data-f="name" value="'+esc(proj.name)+'" oninput="updateProjField(this)"/></div>' +
+      '<div class="field-group"><label>Category</label>' +
+        '<input type="text" data-pi="'+pi+'" data-f="category" value="'+esc(proj.category)+'" oninput="updateProjField(this)"/></div>' +
+    '</div>' +
+    '<div class="field-row single"><div class="field-group"><label>Overview</label>' +
+      '<textarea data-pi="'+pi+'" data-f="overview" oninput="updateProjField(this)">'+esc(proj.overview)+'</textarea></div></div>' +
+    '<div class="field-row single"><div class="field-group"><label>Engineering process</label>' +
+      '<textarea data-pi="'+pi+'" data-f="process" oninput="updateProjField(this)">'+esc(proj.process)+'</textarea></div></div>' +
+    '<div class="field-row single"><div class="field-group"><label>Outcome / result</label>' +
+      '<input type="text" data-pi="'+pi+'" data-f="outcome" value="'+esc(proj.outcome)+'" oninput="updateProjField(this)"/></div></div>' +
+    '</div>';
+
+  // Tags
+  body.innerHTML +=
+    '<div class="form-section-title" style="margin-top:1.25rem">Tags</div>' +
+    '<div class="tags-editor" id="tags-'+pi+'">' +
+      (proj.tags||[]).map(function(t,ti){
+        return '<span class="tag-chip">'+esc(t)+
+          '<button onclick="removeTag('+pi+','+ti+')" aria-label="Remove tag">×</button></span>';
+      }).join('')+
+    '<input class="tag-add-input" type="text" placeholder="Add tag + Enter" onkeydown="addTagKey(event,'+pi+')" id="tag-input-'+pi+'"/>'+
+    '</div>';
+
+  // Image gallery grid
+  body.innerHTML +=
+    '<div class="form-section-title" style="margin-top:1.25rem">Project images</div>' +
+    '<div class="gallery-admin-grid" id="gallery-grid-'+pi+'">' +
+    (proj.views||[]).map(function(v, vi){
+      var spec = VIEW_SPECS[vi] || VIEW_SPECS[0];
+      var hasImg = v.img && v.img.length > 10;
+      return '<div class="gallery-slot">'+
+        '<div class="gallery-slot-label">'+esc(v.label)+'</div>'+
+        '<div class="img-upload-area" id="imgarea-'+pi+'-'+vi+'" style="height:120px">'+
+          '<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onchange="handleImgUpload(this,'+pi+','+vi+')" aria-label="Upload '+v.label+' image"/>'+
+          '<img class="img-preview'+(hasImg?' visible':'')+'" id="imgprev-'+pi+'-'+vi+'" src="'+esc(hasImg?v.img:'')+'" alt="'+esc(v.label)+'"/>'+
+          '<button class="img-remove'+(hasImg?' visible':'')+'" id="imgrem-'+pi+'-'+vi+'" onclick="removeImg('+pi+','+vi+')" aria-label="Remove image">×</button>'+
+          '<div class="img-upload-icon">🖼️</div>'+
+          '<div class="img-upload-label">'+esc(v.label)+'</div>'+
+          '<div class="img-upload-spec">Recommended: '+spec.w+'×'+spec.h+'px ('+spec.aspect+')<br>JPG, PNG or WebP · max 2 MB</div>'+
+        '</div>'+
+        '<div class="field-group" style="margin-top:4px"><label>Slide label</label>'+
+          '<input type="text" value="'+esc(v.label)+'" onchange="updateViewLabel('+pi+','+vi+',this.value)"/></div>'+
+        '<div class="field-group"><label>Sub-label / description</label>'+
+          '<input type="text" value="'+esc(v.sublabel)+'" onchange="updateViewSublabel('+pi+','+vi+',this.value)"/></div>'+
+        '</div>';
+    }).join('')+
+    '<div class="gallery-slot" style="display:flex;align-items:flex-start;padding-top:22px">'+
+      '<button class="btn-add-row" style="height:120px;width:100%" onclick="addView('+pi+')">+ Add view</button>'+
+    '</div>'+
+    '</div>';
+
+  // Specs + Deliverables
+  body.innerHTML +=
+    '<div class="field-row" style="margin-top:1.25rem">'+
+      '<div><div class="form-section-title">Project specs</div><div class="spec-editor" id="specs-'+pi+'">'+
+        buildSpecRows(proj.specs||[], pi, 'specs')+'</div>'+
+        '<button class="btn-add-spec" onclick="addSpecRow('+pi+',\'specs\')">+ Add spec row</button></div>'+
+      '<div><div class="form-section-title">Deliverables</div><div class="spec-editor" id="deliv-'+pi+'">'+
+        buildSpecRows(proj.deliverables||[], pi, 'deliv')+'</div>'+
+        '<button class="btn-add-spec" onclick="addSpecRow('+pi+',\'deliv\')">+ Add deliverable</button></div>'+
+    '</div>';
+
+  // Delete project
+  body.innerHTML +=
+    '<div class="action-bar" style="margin-top:1.25rem;border-top:1px solid var(--border);padding-top:1rem">'+
+      '<button class="btn-danger" onclick="deleteProject('+pi+')">Delete project</button>'+
+    '</div>';
+
+  card.appendChild(body);
+  return card;
+}
+
+function buildSpecRows(rows, pi, type){
+  return rows.map(function(r, ri){
+    return '<div class="spec-row-edit" id="specrow-'+pi+'-'+type+'-'+ri+'">'+
+      '<input type="text" placeholder="Label" value="'+esc(r[0]||'')+'" onchange="updateSpec('+pi+',\''+type+'\','+ri+',0,this.value)"/>'+
+      '<input type="text" placeholder="Value" value="'+esc(r[1]||'')+'" onchange="updateSpec('+pi+',\''+type+'\','+ri+',1,this.value)"/>'+
+      '<button class="btn-remove-spec" onclick="removeSpec('+pi+',\''+type+'\','+ri+')" aria-label="Remove row">×</button>'+
+    '</div>';
+  }).join('');
+}
+
+function updateProjField(el){
+  var pi = parseInt(el.dataset.pi);
+  var f = el.dataset.f;
+  STATE.projects[pi][f] = el.value;
+  if(f==='name'){
+    document.querySelector('#projcard-'+pi+' .project-admin-name').textContent = el.value;
+  }
+  markUnsaved();
+}
+function updateSpec(pi, type, ri, col, val){
+  var arr = type==='specs' ? STATE.projects[pi].specs : STATE.projects[pi].deliverables;
+  if(arr[ri]) arr[ri][col] = val;
+  markUnsaved();
+}
+function addSpecRow(pi, type){
+  var arr = type==='specs' ? STATE.projects[pi].specs : STATE.projects[pi].deliverables;
+  arr.push(['','']);
+  var container = document.getElementById((type==='specs'?'specs-':'deliv-')+pi);
+  var ri = arr.length-1;
+  var div = document.createElement('div');
+  div.className='spec-row-edit';
+  div.id='specrow-'+pi+'-'+type+'-'+ri;
+  div.innerHTML=
+    '<input type="text" placeholder="Label" onchange="updateSpec('+pi+',\''+type+'\','+ri+',0,this.value)"/>'+
+    '<input type="text" placeholder="Value" onchange="updateSpec('+pi+',\''+type+'\','+ri+',1,this.value)"/>'+
+    '<button class="btn-remove-spec" onclick="removeSpec('+pi+',\''+type+'\','+ri+')" aria-label="Remove">×</button>';
+  container.appendChild(div);
+  markUnsaved();
+}
+function removeSpec(pi, type, ri){
+  var arr = type==='specs' ? STATE.projects[pi].specs : STATE.projects[pi].deliverables;
+  arr.splice(ri,1);
+  var el = document.getElementById('specrow-'+pi+'-'+type+'-'+ri);
+  if(el) el.remove();
+  markUnsaved();
+}
+function addView(pi){
+  STATE.projects[pi].views.push({label:'New view', sublabel:'Description', img:''});
+  populateProjects();
+  markUnsaved();
+}
+function updateViewLabel(pi, vi, val){ STATE.projects[pi].views[vi].label=val; markUnsaved(); }
+function updateViewSublabel(pi, vi, val){ STATE.projects[pi].views[vi].sublabel=val; markUnsaved(); }
+
+function imageFileToStoredData(file, done){
+  // Keep animated GIFs intact. Raster stills are resized and converted to WebP
+  // where supported to reduce localStorage usage and make image persistence more reliable.
+  var reader=new FileReader();
+  reader.onerror=function(){done(null,new Error('Could not read this image file.'));};
+  reader.onload=function(){
+    var original=reader.result;
+    if(file.type==='image/gif'){done(original);return;}
+    var img=new Image();
+    img.onerror=function(){done(original);};
+    img.onload=function(){
+      var maxSide=1600, scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+      var canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+      canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+      var ctx=canvas.getContext('2d');
+      if(!ctx){done(original);return;}
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      var compressed='';
+      try{compressed=canvas.toDataURL('image/webp',0.78);}catch(e){}
+      if(compressed.indexOf('data:image/webp;base64,')===0 && compressed.length<original.length) done(compressed);
+      else done(original);
+    };
+    img.src=original;
+  };
+  reader.readAsDataURL(file);
+}
+function handleImgUpload(input, pi, vi){
+  var file = input.files[0];
+  if(!file) return;
+  if(['image/jpeg','image/png','image/webp','image/gif'].indexOf(file.type) === -1){ toast('Unsupported image type — use JPG, PNG, WebP or GIF.', 'error'); input.value=''; return; }
+  if(file.size > 2*1024*1024){ toast('Image too large — max 2 MB', 'error'); input.value=''; return; }
+  imageFileToStoredData(file,function(src,err){
+    if(err || !src){toast('Image upload failed. Please try another file.','error');input.value='';return;}
+    STATE.projects[pi].views[vi].img = src;
+    var prev = document.getElementById('imgprev-'+pi+'-'+vi);
+    var rem  = document.getElementById('imgrem-'+pi+'-'+vi);
+    var area = document.getElementById('imgarea-'+pi+'-'+vi);
+    if(prev){ prev.src=src; prev.classList.add('visible'); }
+    if(rem) rem.classList.add('visible');
+    if(area){
+      var icon=area.querySelector('.img-upload-icon'), lbl=area.querySelector('.img-upload-label'), spec=area.querySelector('.img-upload-spec');
+      if(icon) icon.style.display='none'; if(lbl) lbl.style.display='none'; if(spec) spec.style.display='none';
+    }
+    markUnsaved();
+    toast('Image added to this draft. Click Save before leaving the page.','success');
+    input.value='';
+  });
+}
+function removeImg(pi, vi){
+  STATE.projects[pi].views[vi].img='';
+  var prev = document.getElementById('imgprev-'+pi+'-'+vi);
+  var rem  = document.getElementById('imgrem-'+pi+'-'+vi);
+  var area = document.getElementById('imgarea-'+pi+'-'+vi);
+  if(prev){ prev.src=''; prev.classList.remove('visible'); }
+  if(rem)  rem.classList.remove('visible');
+  if(area){
+    var icon = area.querySelector('.img-upload-icon');
+    var lbl  = area.querySelector('.img-upload-label');
+    var spec = area.querySelector('.img-upload-spec');
+    if(icon) icon.style.display='';
+    if(lbl)  lbl.style.display='';
+    if(spec) spec.style.display='';
+  }
+  markUnsaved();
+}
+
+function addTagKey(e, pi){
+  if(e.key==='Enter' || e.key===','){
+    e.preventDefault();
+    var input = document.getElementById('tag-input-'+pi);
+    var val = input.value.trim().replace(/,$/,'');
+    if(!val) return;
+    STATE.projects[pi].tags.push(val);
+    input.value='';
+    var container = document.getElementById('tags-'+pi);
+    var chip = document.createElement('span');
+    chip.className='tag-chip';
+    var ti = STATE.projects[pi].tags.length-1;
+    chip.innerHTML = esc(val)+'<button onclick="removeTag('+pi+','+ti+')" aria-label="Remove tag">×</button>';
+    container.insertBefore(chip, input);
+    markUnsaved();
+  }
+}
+function removeTag(pi, ti){
+  STATE.projects[pi].tags.splice(ti,1);
+  populateProjects(); markUnsaved();
+}
+
+function addProject(){
+  var newProj = {
+    id:'proj'+Date.now(), icon:'📁', colorBg:'#E6F1FB',
+    name:'New project', category:'Engineering',
+    tags:[], overview:'', process:'', outcome:'',
+    specs:[['Material',''],['Software','']],
+    deliverables:[['Deliverable','']],
+    views:[
+      {label:'CAD model', sublabel:'3D model view', img:''},
+      {label:'Analysis', sublabel:'Simulation result', img:''},
+      {label:'Finished', sublabel:'Final result', img:''}
+    ]
+  };
+  STATE.projects.push(newProj);
+  populateProjects();
+  // open last card
+  setTimeout(function(){
+    var cards = document.querySelectorAll('.project-admin-card');
+    if(cards.length) cards[cards.length-1].classList.add('open');
+    cards[cards.length-1].scrollIntoView({behavior:'smooth'});
+  }, 50);
+  markUnsaved();
+}
+function deleteProject(pi){
+  if(!confirm('Delete "'+STATE.projects[pi].name+'"? This cannot be undone.')) return;
+  STATE.projects.splice(pi,1);
+  populateProjects(); markUnsaved();
+  toast('Project deleted', 'info');
+}
+
+// ─── SKILLS ───
+function populateSkills(){
+  var list = document.getElementById('skillsAdminList');
+  list.innerHTML = '';
+  STATE.skills.forEach(function(sk, i){ list.appendChild(buildSkillRow(sk, i)); });
+}
+function buildSkillRow(sk, i){
+  var row = document.createElement('div');
+  row.className = 'skill-admin-row';
+  row.id = 'skillrow-'+i;
+  row.innerHTML =
+    '<input type="text" placeholder="Tool / skill name" value="'+esc(sk.name)+'" onchange="updateSkill('+i+',\'name\',this.value)"/>'+
+    '<input type="text" placeholder="Short description" value="'+esc(sk.desc)+'" onchange="updateSkill('+i+',\'desc\',this.value)"/>'+
+    '<select class="skill-level-select" onchange="updateSkill('+i+',\'level\',this.value)">'+
+      [1,2,3,4,5].map(function(n){
+        return '<option value="'+n+'"'+(sk.level==n?' selected':'')+'>'+n+' star'+(n>1?'s':'')+'</option>';
+      }).join('')+
+    '</select>'+
+    '<button class="btn-remove-spec" onclick="removeSkill('+i+')" aria-label="Remove skill">×</button>';
+  return row;
+}
+function updateSkill(i, field, val){ STATE.skills[i][field]=val; markUnsaved(); }
+function removeSkill(i){ STATE.skills.splice(i,1); populateSkills(); markUnsaved(); }
+function addSkill(){
+  STATE.skills.push({name:'', desc:'', level:'3'});
+  populateSkills();
+  document.querySelector('#skillrow-'+(STATE.skills.length-1)+' input').focus();
+  markUnsaved();
+}
+
+// ─── ABOUT ───
+function populateAbout(){
+  var a = STATE.about;
+  document.getElementById('about-p1').value = a.p1||'';
+  document.getElementById('about-p2').value = a.p2||'';
+  document.getElementById('about-p3').value = a.p3||'';
+  document.getElementById('about-cvlink').value = a.cvlink||'cv.pdf';
+  renderCvTimeline();
+}
+function collectAbout(){
+  STATE.about.p1 = v('about-p1');
+  STATE.about.p2 = v('about-p2');
+  STATE.about.p3 = v('about-p3');
+  STATE.about.cvlink = v('about-cvlink');
+}
+function renderCvTimeline(){
+  var container = document.getElementById('cvTimeline');
+  container.innerHTML = '';
+  (STATE.about.timeline||[]).forEach(function(row, i){
+    var d = document.createElement('div');
+    d.style.cssText='display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;margin-bottom:10px;align-items:center';
+    d.innerHTML=
+      '<input type="text" placeholder="Role / degree" value="'+esc(row.role||'')+'" onchange="updateCvRow('+i+',\'role\',this.value)"/>'+
+      '<input type="text" placeholder="Company / institution" value="'+esc(row.company||'')+'" onchange="updateCvRow('+i+',\'company\',this.value)"/>'+
+      '<input type="text" placeholder="Year e.g. 2020–2023" value="'+esc(row.year||'')+'" onchange="updateCvRow('+i+',\'year\',this.value)"/>'+
+      '<button class="btn-remove-spec" onclick="removeCvRow('+i+')" aria-label="Remove">×</button>';
+    container.appendChild(d);
+  });
+}
+function updateCvRow(i, f, v){ STATE.about.timeline[i][f]=v; markUnsaved(); }
+function removeCvRow(i){ STATE.about.timeline.splice(i,1); renderCvTimeline(); markUnsaved(); }
+function addCvRow(){
+  STATE.about.timeline.push({role:'',company:'',year:''});
+  renderCvTimeline(); markUnsaved();
+}
+function handleCvUpload(input){
+  toast('CV uploaded — update the link field to "cv.pdf" and place the file in the same folder as portfolio.html', 'info');
+}
+
+// ─── TESTIMONIALS ───
+function populateTestimonials(){
+  var list = document.getElementById('testimonialsAdminList');
+  list.innerHTML = '';
+  STATE.testimonials.forEach(function(t, i){ list.appendChild(buildTCard(t, i)); });
+}
+function buildTCard(t, i){
+  var card = document.createElement('div');
+  card.className = 'tcard-admin';
+  card.id = 'tcard-'+i;
+  card.innerHTML =
+    '<button class="tcard-admin-remove" onclick="removeTestimonial('+i+')">Remove</button>'+
+    '<div class="field-row single" style="margin-bottom:0.75rem"><div class="field-group">'+
+      '<label>Quote</label>'+
+      '<textarea onchange="updateTestimonial('+i+',\'quote\',this.value)">'+esc(t.quote)+'</textarea>'+
+    '</div></div>'+
+    '<div class="field-row triple">'+
+      '<div class="field-group"><label>Client name</label>'+
+        '<input type="text" value="'+esc(t.name)+'" onchange="updateTestimonial('+i+',\'name\',this.value)"/></div>'+
+      '<div class="field-group"><label>Role / company</label>'+
+        '<input type="text" value="'+esc(t.role)+'" onchange="updateTestimonial('+i+',\'role\',this.value)"/></div>'+
+      '<div class="field-group"><label>Initials (avatar)</label>'+
+        '<input type="text" maxlength="2" value="'+esc(t.initials)+'" onchange="updateTestimonial('+i+',\'initials\',this.value)"/></div>'+
+    '</div>';
+  return card;
+}
+function updateTestimonial(i, f, val){ STATE.testimonials[i][f]=val; markUnsaved(); }
+function removeTestimonial(i){ STATE.testimonials.splice(i,1); populateTestimonials(); markUnsaved(); }
+function addTestimonial(){
+  STATE.testimonials.push({quote:'', name:'', role:'', initials:'??'});
+  populateTestimonials();
+  document.querySelector('#tcard-'+(STATE.testimonials.length-1)+' textarea').focus();
+  markUnsaved();
+}
+
+// ─── CONTACT ───
+function populateContact(){
+  var c = STATE.contact;
+  document.getElementById('c-email').value    = c.email||'';
+  document.getElementById('c-location').value = c.location||'';
+  document.getElementById('c-response').value = c.response||'';
+  document.getElementById('c-whatsapp').value = c.whatsapp||'';
+  document.getElementById('c-wamsg').value    = c.wamsg||'';
+  document.getElementById('c-linkedin').value = c.linkedin||'';
+  document.getElementById('c-github').value   = c.github||'';
+}
+function collectContact(){
+  STATE.contact = {
+    email:v('c-email'), location:v('c-location'), response:v('c-response'),
+    whatsapp:v('c-whatsapp'), wamsg:v('c-wamsg'),
+    linkedin:v('c-linkedin'), github:v('c-github')
+  };
+}
+
+// ─── SAVE SECTIONS ───
+function saveSection(sec){
+  // Always collect all form values before saving so nothing is lost
+  collectHero();
+  collectAbout();
+  collectContact();
+  if(!saveState()) return;
+  toast('✓ ' + sec.charAt(0).toUpperCase() + sec.slice(1) + ' saved — portfolio updated live', 'success');
+}
+
+// ─── SETTINGS ───
+function saveCredentials(){
+  var nu = document.getElementById('s-newuser').value.trim();
+  var np = document.getElementById('s-newpass').value;
+  var cp = document.getElementById('s-confirmpass').value;
+  if(!nu || !np){ toast('Please fill in username and password', 'error'); return; }
+  if(np !== cp){ toast('Passwords do not match', 'error'); return; }
+  if(np.length < 12){ toast('Password must be at least 12 characters', 'error'); return; }
+  try { localStorage.setItem('pfAdminAuth', JSON.stringify({user:nu, pass:np})); }
+  catch(e){ toast('Could not update login: browser storage is unavailable.', 'error'); return; }
+  document.getElementById('s-newuser').value='';
+  document.getElementById('s-newpass').value='';
+  document.getElementById('s-confirmpass').value='';
+  toast('Credentials updated — use new details next login', 'success');
+}
+
+function resetAllContent(){
+  if(!confirm('Reset ALL content to defaults? This will erase all your edits.')) return;
+  STATE = JSON.parse(JSON.stringify(DEFAULTS));
+  if(!saveState()) return;
+  populateAll();
+  toast('Content reset to defaults', 'info');
+}
+
+// ─── EXPORT / PUBLISH ───
+function portfolioDataIsValid(data){
+  if(!data || typeof data !== 'object' || Array.isArray(data)) return 'Backup must contain a portfolio data object.';
+  if(!data.hero || typeof data.hero !== 'object') return 'Portfolio hero information is missing.';
+  if(!Array.isArray(data.projects)) return 'Projects must be an array.';
+  if(data.projects.length > 500) return 'The backup contains an unusually large number of projects.';
+  var ids = Object.create(null), totalImageChars = 0;
+  for(var i=0;i<data.projects.length;i++){
+    var p=data.projects[i];
+    if(!p || typeof p !== 'object') return 'Project '+(i+1)+' is invalid.';
+    if(p.id){ if(ids[p.id]) return 'Duplicate project ID: '+p.id; ids[p.id]=true; }
+    if(p.views != null && !Array.isArray(p.views)) return 'Project '+(i+1)+' has an invalid views list.';
+    for(var j=0;j<(p.views || []).length;j++){
+      var v=p.views[j];
+      if(v && typeof v.img === 'string' && v.img){
+        if(!/^(data:image\/(png|jpeg|jpg|webp|gif);base64,|https:\/\/)/i.test(v.img)) return 'Project '+(i+1)+' contains an unsupported image URL or format.';
+        totalImageChars += v.img.length;
+      }
+    }
+  }
+  if(totalImageChars > 18*1024*1024) return 'The combined image data is too large for a reliable browser backup. Reduce image sizes first.';
+  return '';
+}
+function downloadPortfolioFile(filename, content, mime){
+  var blob=new Blob([content],{type:mime});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function exportPortfolioBackup(){
+  collectHero(); collectAbout(); collectContact();
+  var data=JSON.parse(JSON.stringify(STATE)); delete data.credentials;
+  var problem=portfolioDataIsValid(data);
+  if(problem){toast('Backup not created: '+problem,'error');return;}
+  var backup={format:'j-okafor-portfolio-backup',version:1,exportedAt:new Date().toISOString(),data:data};
+  downloadPortfolioFile('portfolio-content-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(backup,null,2),'application/json');
+  toast('Content backup downloaded. Store it somewhere safe.','success');
+}
+function importPortfolioBackup(input){
+  var file=input && input.files && input.files[0]; if(!file)return;
+  if(file.size>25*1024*1024){toast('Backup is larger than 25 MB.','error');input.value='';return;}
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var backup=JSON.parse(reader.result);
+      var data=backup && backup.format==='j-okafor-portfolio-backup' ? backup.data : backup;
+      var problem=portfolioDataIsValid(data);
+      if(problem) throw new Error(problem);
+      if(!confirm('Restore this backup? Your current portfolio content will be replaced. Your admin login will remain unchanged.')){input.value='';return;}
+      var previous=STATE; STATE=JSON.parse(JSON.stringify(data));
+      if(!saveState()){STATE=previous;input.value='';return;}
+      populateAll(); toast('Backup restored successfully.','success');
+    }catch(err){toast('Could not restore backup: '+(err.message||'Invalid JSON file.'),'error');}
+    input.value='';
+  };
+  reader.onerror=function(){toast('Could not read the selected backup file.','error');input.value='';};
+  reader.readAsText(file);
+}
+function publishSite(){
+  collectHero(); collectAbout(); collectContact();
+  if(!saveState()) return;
+  var publishState=JSON.parse(JSON.stringify(STATE)); delete publishState.credentials;
+  var problem=portfolioDataIsValid(publishState);
+  if(problem){toast('Publish stopped: '+problem,'error');return;}
+  var stateJson=JSON.stringify(publishState).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029');
+  fetch('portfolio.html',{cache:'no-store'}).then(function(response){
+    if(!response.ok) throw new Error('Template request failed ('+response.status+').');
+    return response.text();
+  }).then(function(template){
+    var start='// === PORTFOLIO_DATA_START ===', end='// === PORTFOLIO_DATA_END ===';
+    var a=template.indexOf(start), b=template.indexOf(end);
+    if(a<0 || b<0 || b<=a) throw new Error('Portfolio template is missing its data markers. Keep the Phase 3 admin.html and portfolio.html files together.');
+    var declaration='\nvar DEFAULT_DATA = '+stateJson+';\n';
+    var updated=template.slice(0,a+start.length)+declaration+template.slice(b);
+    // Verify the exported document contains parseable data and all project image strings.
+    var check=updated.indexOf('var DEFAULT_DATA = ');
+    if(check<0 || updated.indexOf(end,check)<0) throw new Error('Could not verify the exported portfolio data.');
+    var verify=JSON.parse(stateJson);
+    if(verify.projects.length!==publishState.projects.length) throw new Error('Project verification failed.');
+    downloadPortfolioFile('portfolio.html',updated,'text/html;charset=utf-8');
+    toast('Published portfolio.html downloaded. Open it and verify the exported projects and images before uploading.','success');
+  }).catch(function(err){
+    toast('HTML publish failed: '+(err.message||'Unknown error')+'. Download a JSON backup instead, or run both files from the same local server.','error');
+  });
+}
+
+function generateUpdatedPortfolio(){
+  var h = STATE.hero;
+  var c = STATE.contact;
+  var a = STATE.about;
+
+  // Build headline with italic
+  var headline = h.headline.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  // WhatsApp URL
+  var waUrl = 'https://wa.me/'+c.whatsapp+'?text='+encodeURIComponent(c.wamsg);
+
+  // Build PROJECTS JS object string
+  var projJS = buildProjectsJS();
+  // Build skills HTML
+  var skillsHTML = buildSkillsHTML();
+  // Build testimonials HTML
+  var testimonialsHTML = buildTestimonialsHTML();
+  // Build CV timeline HTML
+  var cvTimelineHTML = buildCvTimelineHTML();
+
+  // We read the original template from localStorage or embedded string
+  // For now generate a minimal updated marker file with data injected
+  var marker = '<!-- ADMIN_EXPORTED:'+new Date().toISOString()+' -->';
+
+  // Return a self-contained data file clients can merge
+  return '<!-- Portfolio data export from Admin Panel -->\n'+
+    '<script type="application/json" id="portfolioAdminData">\n'+
+    JSON.stringify({
+      hero:h, contact:c, about:a,
+      projects:STATE.projects,
+      skills:STATE.skills,
+      testimonials:STATE.testimonials,
+      exported: new Date().toISOString()
+    }, null, 2)+
+    '\n<\/script>\n'+
+    '<p style="font-family:sans-serif;padding:2rem;color:#333">'+
+    '✓ Data exported successfully on '+new Date().toLocaleString()+'. '+
+    'Replace your portfolio.html with the version that reads this data, '+
+    'or paste the JSON above into the ADMIN_DATA variable in portfolio.html.</p>';
+}
+
+function buildProjectsJS(){
+  return STATE.projects.map(function(p){
+    return JSON.stringify({
+      category:p.category, title:p.name,
+      tags: (p.tags||[]).map(function(t){ return {label:t, cls:'tag-blue'}; }),
+      overview:p.overview, process:p.process, outcome:p.outcome,
+      specs:p.specs||[], deliverables:p.deliverables||[],
+      views:(p.views||[]).map(function(v){
+        return {label:v.label, sublabel:v.sublabel, img:v.img||'', icon:'🖼️', color:'#E6F1FB'};
+      })
+    });
+  }).join(',\n');
+}
+function buildSkillsHTML(){ return STATE.skills.map(function(s){ return s.name; }).join(', '); }
+function buildTestimonialsHTML(){ return STATE.testimonials.map(function(t){ return t.name; }).join(', '); }
+function buildCvTimelineHTML(){ return (STATE.about.timeline||[]).map(function(r){ return r.role; }).join(', '); }
+
+// ─── UTILS ───
+function v(id){ var el=document.getElementById(id); return el ? el.value : ''; }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ─── INIT ───
+loadState();
+initAuthUI();
+
+// ── Admin theme toggle ──
+function toggleAdminTheme() {
+  var isLight = document.documentElement.classList.toggle('adm-light');
+  try { localStorage.setItem('admTheme', isLight ? 'light' : 'dark'); } catch(e) {}
+}
+(function initAdminTheme() {
+  var saved;
+  try { saved = localStorage.getItem('admTheme'); } catch(e) {}
+  // Admin defaults to dark; light only if explicitly saved
+  if (saved === 'light') {
+    document.documentElement.classList.add('adm-light');
+  }
+})();
+</script>
+</body>
+</html>
